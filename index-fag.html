@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Sistema de Permisos de Vuelo - Fuerza Aérea Guatemalteca">
+  <meta name="theme-color" content="#1976d2">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈️</text></svg>">
+  
+  <title>Permiso de Vuelo - FAG</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #1976d2;
+      --primary-dark: #1565c0;
+      --success: #388e3c;
+      --danger: #d32f2f;
+      --warning: #f57c00;
+      --bg-light: #fafafa;
+      --bg-white: #ffffff;
+      --border: #e0e0e0;
+      --text-primary: #212121;
+      --text-secondary: #666666;
+      --shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg-light);
+      color: var(--text-primary);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+
+    .header {
+      background: var(--primary);
+      color: white;
+      padding: 2rem;
+      border-radius: 8px;
+      margin-bottom: 2rem;
+      box-shadow: var(--shadow);
+    }
+
+    .header h1 {
+      font-size: 24px;
+      margin-bottom: 0.5rem;
+    }
+
+    .header p {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    /* STEPS */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 1rem;
+      background: var(--bg-white);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .step:hover {
+      border-color: var(--primary);
+    }
+
+    .step.activo {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .step.completado {
+      background: var(--success);
+      color: white;
+      border-color: var(--success);
+    }
+
+    .step-number {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 14px;
+      background: var(--bg-light);
+      color: var(--text-primary);
+    }
+
+    .step.activo .step-number,
+    .step.completado .step-number {
+      background: white;
+      color: var(--primary);
+    }
+
+    .step.completado .step-number {
+      color: var(--success);
+    }
+
+    .step-label {
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    /* FORM */
+    .form-container {
+      background: var(--bg-white);
+      border-radius: 8px;
+      padding: 2rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 2rem;
+    }
+
+    .paso {
+      display: none;
+    }
+
+    .paso.activo {
+      display: block;
+      animation: fadeIn 0.3s;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .paso h2 {
+      font-size: 18px;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+      color: var(--text-primary);
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 0.75rem;
+      font-size: 14px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: inherit;
+      background: var(--bg-white);
+      color: var(--text-primary);
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.1);
+    }
+
+    .form-group small {
+      display: block;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 0.25rem;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1rem;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .checkbox-group {
+      display: flex;
+      gap: 1rem;
+    }
+
+    .checkbox-group label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0;
+      cursor: pointer;
+      font-weight: normal;
+    }
+
+    .checkbox-group input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+    }
+
+    /* RESUMEN */
+    .resumen {
+      background: var(--bg-light);
+      padding: 1.5rem;
+      border-radius: 4px;
+      border-left: 4px solid var(--primary);
+      margin-top: 2rem;
+    }
+
+    .resumen h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+
+    .resumen-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .resumen-row:last-child {
+      border-bottom: none;
+    }
+
+    .resumen-label {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .resumen-value {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* BOTONES */
+    .form-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn {
+      padding: 0.75rem 1.5rem;
+      font-size: 14px;
+      font-weight: 500;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-dark);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--primary);
+      color: white;
+    }
+
+    /* ALERTAS */
+    .alert {
+      padding: 1rem;
+      border-radius: 4px;
+      margin-bottom: 1rem;
+      font-size: 14px;
+    }
+
+    .alert.error {
+      background: #ffebee;
+      color: #c62828;
+      border-left: 4px solid #d32f2f;
+    }
+
+    .alert.success {
+      background: #e8f5e9;
+      color: #2e7d32;
+      border-left: 4px solid #388e3c;
+    }
+
+    .alert.info {
+      background: #e3f2fd;
+      color: #1565c0;
+      border-left: 4px solid #1976d2;
+    }
+
+    .loading {
+      display: inline-block;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+      .steps {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .step-label {
+        font-size: 11px;
+      }
+
+      .form-container {
+        padding: 1rem;
+      }
+
+      .form-actions {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>✈️ Permiso de Vuelo</h1>
+      <p>Sistema de Autorización de Misiones - Fuerza Aérea Guatemalteca</p>
+    </div>
+
+    <div class="steps">
+      <div class="step activo" data-step="1">
+        <div class="step-number">1</div>
+        <div class="step-label">Datos Básicos</div>
+      </div>
+      <div class="step" data-step="2">
+        <div class="step-number">2</div>
+        <div class="step-label">Tripulación</div>
+      </div>
+      <div class="step" data-step="3">
+        <div class="step-number">3</div>
+        <div class="step-label">Observaciones</div>
+      </div>
+      <div class="step" data-step="4">
+        <div class="step-number">✓</div>
+        <div class="step-label">Completo</div>
+      </div>
+    </div>
+
+    <div id="alertas"></div>
+
+    <form id="formulario" class="form-container">
+      <!-- PASO 1: DATOS BÁSICOS -->
+      <div class="paso activo" data-paso="1">
+        <h2>Paso 1: Datos Básicos</h2>
+
+        <div class="form-group">
+          <label for="id_mision">Tipo de Misión *</label>
+          <select id="id_mision" required>
+            <option value="">-- Seleccionar misión --</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="fecha_vuelo">Fecha de Vuelo *</label>
+            <input type="date" id="fecha_vuelo" required>
+          </div>
+          <div class="form-group">
+            <label for="hora_salida_planeada">Hora Salida *</label>
+            <input type="time" id="hora_salida_planeada" required>
+          </div>
+          <div class="form-group">
+            <label for="hora_regreso_planeada">Hora Regreso *</label>
+            <input type="time" id="hora_regreso_planeada" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="id_aeronave">UUID Aeronave *</label>
+          <input type="text" id="id_aeronave" placeholder="550e8400-e29b-41d4-a716-446655440000" required>
+          <small>Completar cuando tengas lista de aeronaves</small>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="zona_vuelo">Zona de Vuelo *</label>
+            <select id="zona_vuelo" required>
+              <option value="">-- Seleccionar zona --</option>
+              <option value="Petén">Petén</option>
+              <option value="Izabal">Izabal</option>
+              <option value="Altiplano">Altiplano</option>
+              <option value="Suroeste">Suroeste</option>
+              <option value="Oriente">Oriente</option>
+              <option value="Central">Central</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="id_ruta">Ruta de Vuelo</label>
+            <select id="id_ruta">
+              <option value="">-- Sin ruta específica --</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASO 2: TRIPULACIÓN -->
+      <div class="paso" data-paso="2">
+        <h2>Paso 2: Tripulación</h2>
+
+        <div class="form-group">
+          <label for="id_piloto_comando">UUID Piloto en Comando (PC) *</label>
+          <input type="text" id="id_piloto_comando" placeholder="550e8400-e29b-41d4-a716-446655440000" required>
+          <small>Completar cuando tengas lista de operadores</small>
+        </div>
+
+        <div class="form-group">
+          <label for="id_copiloto">UUID Copiloto/PI (Opcional)</label>
+          <input type="text" id="id_copiloto" placeholder="Dejar vacío si no aplica">
+        </div>
+
+        <div class="form-group">
+          <label for="tripulacion_nrcm">UUIDs Tripulación NRCM (separados por comas)</label>
+          <textarea id="tripulacion_nrcm" rows="3" placeholder="uuid1, uuid2, uuid3"></textarea>
+          <small>Crew chief, flight engineer, médico, etc. (Opcional)</small>
+        </div>
+      </div>
+
+      <!-- PASO 3: OBSERVACIONES -->
+      <div class="paso" data-paso="3">
+        <h2>Paso 3: Observaciones y Pasajeros</h2>
+
+        <div class="form-group">
+          <div class="checkbox-group">
+            <label>
+              <input type="checkbox" id="pasajeros_autorizados">
+              ¿Se transportan pasajeros?
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group" id="descripcion-pasajeros-group" style="display: none;">
+          <label for="descripcion_pasajeros">Descripción de Pasajeros</label>
+          <textarea id="descripcion_pasajeros" rows="2" placeholder="Ej: 5 soldados, 1 médico civil"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="observaciones">Observaciones Operacionales</label>
+          <textarea id="observaciones" rows="4" placeholder="Notas adicionales sobre la misión"></textarea>
+        </div>
+
+        <!-- RESUMEN -->
+        <div class="resumen">
+          <h3>Resumen del Permiso</h3>
+          <div class="resumen-row">
+            <span class="resumen-label">Misión:</span>
+            <span class="resumen-value" id="resumen-mision">-</span>
+          </div>
+          <div class="resumen-row">
+            <span class="resumen-label">Fecha:</span>
+            <span class="resumen-value" id="resumen-fecha">-</span>
+          </div>
+          <div class="resumen-row">
+            <span class="resumen-label">Zona:</span>
+            <span class="resumen-value" id="resumen-zona">-</span>
+          </div>
+          <div class="resumen-row">
+            <span class="resumen-label">Ruta:</span>
+            <span class="resumen-value" id="resumen-ruta">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTONES -->
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" id="btn-anterior" disabled>
+          ← Anterior
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-siguiente">
+          Siguiente →
+        </button>
+        <button type="submit" class="btn btn-success" id="btn-enviar" style="display: none;">
+          ✓ Guardar Permiso
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // ============================================
+    // CONFIGURACIÓN SUPABASE
+    // ============================================
+    const SUPABASE_URL = 'https://rhovgaiccyasyvfcknfq.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJob3ZnYWljY3lhc3l2ZmNrbmZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc4NTY1NDcsImV4cCI6MjEwMzQzMjU0N30.jRbUBWRtB1xOyvzEjCLRebn7ictGkCzWy3M4CEo1P8A';
+
+    // ============================================
+    // ESTADO GLOBAL
+    // ============================================
+    let pasoActual = 1;
+    const datos = {
+      id_mision: '',
+      fecha_vuelo: '',
+      hora_salida_planeada: '',
+      hora_regreso_planeada: '',
+      id_aeronave: '',
+      id_piloto_comando: '',
+      id_copiloto: '',
+      tripulacion_nrcm_ids: [],
+      zona_vuelo: '',
+      id_ruta: '',
+      pasajeros_autorizados: false,
+      descripcion_pasajeros: '',
+      observaciones: ''
+    };
+
+    const misiones = [];
+    const rutas = [];
+
+    // ============================================
+    // FUNCIONES SUPABASE
+    // ============================================
+    async function fetchSupabase(table, options = {}) {
+      try {
+        const query = new URLSearchParams();
+        if (options.select) query.append('select', options.select);
+        if (options.limit) query.append('limit', options.limit);
+        if (options.order) query.append('order', options.order);
+
+        const url = `${SUPABASE_URL}/rest/v1/${table}?${query}`;
+        
+        const res = await fetch(url, {
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (!res.ok) throw new Error(`Error ${res.status}`);
+        return await res.json();
+      } catch (error) {
+        console.error(`Error fetchSupabase (${table}):`, error);
+        mostrarAlerta('Error al cargar datos: ' + error.message, 'error');
+        return [];
+      }
+    }
+
+    async function insertSupabase(table, datos) {
+      try {
+        const url = `${SUPABASE_URL}/rest/v1/${table}`;
+        
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify(datos)
+        });
+
+        if (!res.ok) {
+          const error = await res.text();
+          throw new Error(error);
+        }
+        
+        return await res.json();
+      } catch (error) {
+        console.error(`Error insertSupabase (${table}):`, error);
+        throw error;
+      }
+    }
+
+    // ============================================
+    // CARGAR DATOS INICIALES
+    // ============================================
+    async function cargarDatos() {
+      mostrarAlerta('Cargando datos...', 'info');
+
+      // Cargar misiones
+      const misionesData = await fetchSupabase('catalogo_misiones', {
+        select: 'id, nombre',
+        order: 'nombre.asc',
+        limit: 100
+      });
+
+      if (misionesData.length > 0) {
+        misiones.push(...misionesData);
+        const selectMision = document.getElementById('id_mision');
+        misionesData.forEach(m => {
+          const option = document.createElement('option');
+          option.value = m.id;
+          option.textContent = m.nombre;
+          selectMision.appendChild(option);
+        });
+        // Guardar en localStorage
+        localStorage.setItem('misiones', JSON.stringify(misionesData));
+      }
+
+      // Cargar rutas
+      const rutasData = await fetchSupabase('catalogo_rutas', {
+        select: 'id, nombre_ruta, titulo',
+        order: 'nombre_ruta.asc',
+        limit: 100
+      });
+
+      if (rutasData.length > 0) {
+        rutas.push(...rutasData);
+        const selectRuta = document.getElementById('id_ruta');
+        rutasData.forEach(r => {
+          const option = document.createElement('option');
+          option.value = r.id;
+          option.textContent = `${r.nombre_ruta} - ${r.titulo}`;
+          selectRuta.appendChild(option);
+        });
+        // Guardar en localStorage
+        localStorage.setItem('rutas', JSON.stringify(rutasData));
+      }
+
+      // Limpiar alerta si todo cargó bien
+      if (misionesData.length > 0 && rutasData.length > 0) {
+        limpiarAlertas();
+      }
+    }
+
+    // ============================================
+    // INTERFAZ
+    // ============================================
+    function irAPaso(paso) {
+      if (paso < 1 || paso > 3) return;
+
+      // Ocultar todos los pasos
+      document.querySelectorAll('.paso').forEach(p => p.classList.remove('activo'));
+      document.querySelectorAll('.step').forEach(s => s.classList.remove('activo'));
+
+      // Mostrar paso actual
+      document.querySelector(`.paso[data-paso="${paso}"]`).classList.add('activo');
+      document.querySelector(`.step[data-step="${paso}"]`).classList.add('activo');
+
+      // Actualizar botones
+      document.getElementById('btn-anterior').disabled = paso === 1;
+      document.getElementById('btn-siguiente').style.display = paso < 3 ? 'block' : 'none';
+      document.getElementById('btn-enviar').style.display = paso === 3 ? 'block' : 'none';
+
+      pasoActual = paso;
+
+      // Actualizar resumen
+      if (paso === 3) {
+        actualizarResumen();
+      }
+
+      // Scroll al inicio
+      window.scrollTo(0, 0);
+    }
+
+    function actualizarResumen() {
+      const misionNombre = misiones.find(m => m.id === datos.id_mision)?.nombre || '-';
+      const rutaNombre = rutas.find(r => r.id === datos.id_ruta)?.nombre_ruta || '-';
+
+      document.getElementById('resumen-mision').textContent = misionNombre;
+      document.getElementById('resumen-fecha').textContent = datos.fecha_vuelo || '-';
+      document.getElementById('resumen-zona').textContent = datos.zona_vuelo || '-';
+      document.getElementById('resumen-ruta').textContent = rutaNombre;
+    }
+
+    function mostrarAlerta(mensaje, tipo = 'info') {
+      const alertas = document.getElementById('alertas');
+      const alerta = document.createElement('div');
+      alerta.className = `alert ${tipo}`;
+      alerta.textContent = mensaje;
+      alertas.innerHTML = '';
+      alertas.appendChild(alerta);
+    }
+
+    function limpiarAlertas() {
+      document.getElementById('alertas').innerHTML = '';
+    }
+
+    // ============================================
+    // VALIDACIÓN Y GUARDADO
+    // ============================================
+    function validarPaso(paso) {
+      if (paso === 1) {
+        return datos.id_mision && datos.fecha_vuelo && datos.hora_salida_planeada && 
+               datos.hora_regreso_planeada && datos.id_aeronave && datos.zona_vuelo;
+      }
+      if (paso === 2) {
+        return datos.id_piloto_comando;
+      }
+      if (paso === 3) {
+        return true; // Opcional
+      }
+      return false;
+    }
+
+    async function guardarPermiso() {
+      if (!validarPaso(1) || !validarPaso(2)) {
+        mostrarAlerta('Faltan campos obligatorios', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btn-enviar');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      try {
+        // Generar número de permiso
+        const año = new Date().getFullYear();
+        const numero_permiso = `FAG-${año}-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`;
+
+        const permiso = {
+          numero_permiso,
+          ...datos,
+          estado_permiso: 'COMPLETO',
+          created_by: 'temp-user-id' // Cambiar cuando tengas Auth
+        };
+
+        const resultado = await insertSupabase('permisos_vuelo', permiso);
+
+        mostrarAlerta(`✓ Permiso creado: ${numero_permiso}`, 'success');
+        
+        // Guardar en localStorage
+        localStorage.setItem('ultimo-permiso', JSON.stringify(resultado));
+
+        // Resetear formulario
+        setTimeout(() => {
+          document.getElementById('formulario').reset();
+          Object.keys(datos).forEach(k => {
+            if (typeof datos[k] === 'array') datos[k] = [];
+            else datos[k] = '';
+          });
+          pasoActual = 1;
+          irAPaso(1);
+          btn.disabled = false;
+          btn.textContent = '✓ Guardar Permiso';
+        }, 1500);
+
+      } catch (error) {
+        mostrarAlerta('Error al guardar: ' + error.message, 'error');
+        btn.disabled = false;
+        btn.textContent = '✓ Guardar Permiso';
+      }
+    }
+
+    // ============================================
+    // EVENT LISTENERS
+    // ============================================
+    document.getElementById('formulario').addEventListener('change', (e) => {
+      const campo = e.target.id;
+      
+      if (campo === 'pasajeros_autorizados') {
+        datos.pasajeros_autorizados = e.target.checked;
+        document.getElementById('descripcion-pasajeros-group').style.display = 
+          e.target.checked ? 'block' : 'none';
+      } else if (campo === 'tripulacion_nrcm') {
+        datos.tripulacion_nrcm_ids = e.target.value
+          .split(',')
+          .map(u => u.trim())
+          .filter(u => u.length > 0);
+      } else {
+        datos[campo] = e.target.value;
+      }
+
+      // Guardar en localStorage
+      localStorage.setItem('formulario-datos', JSON.stringify(datos));
+    });
+
+    document.getElementById('btn-siguiente').addEventListener('click', (e) => {
+      e.preventDefault();
+      if (validarPaso(pasoActual)) {
+        irAPaso(pasoActual + 1);
+      } else {
+        mostrarAlerta('Completa los campos obligatorios', 'error');
+      }
+    });
+
+    document.getElementById('btn-anterior').addEventListener('click', (e) => {
+      e.preventDefault();
+      irAPaso(pasoActual - 1);
+    });
+
+    document.getElementById('formulario').addEventListener('submit', (e) => {
+      e.preventDefault();
+      guardarPermiso();
+    });
+
+    // ============================================
+    // INICIALIZACIÓN
+    // ============================================
+    window.addEventListener('DOMContentLoaded', () => {
+      // Establecer fecha mínima (hoy)
+      const hoy = new Date().toISOString().split('T')[0];
+      document.getElementById('fecha_vuelo').setAttribute('min', hoy);
+
+      // Cargar datos
+      cargarDatos();
+
+      // Recuperar datos de localStorage si existen
+      const datosGuardados = localStorage.getItem('formulario-datos');
+      if (datosGuardados) {
+        const recuperados = JSON.parse(datosGuardados);
+        Object.assign(datos, recuperados);
+        
+        // Rellenar formulario
+        Object.keys(datos).forEach(k => {
+          const input = document.getElementById(k);
+          if (input) {
+            if (k === 'pasajeros_autorizados') {
+              input.checked = datos[k];
+              document.getElementById('descripcion-pasajeros-group').style.display = 
+                datos[k] ? 'block' : 'none';
+            } else {
+              input.value = datos[k];
+            }
+          }
+        });
+      }
+
+      // Service Worker (PWA)
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
