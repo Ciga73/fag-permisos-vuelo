@@ -1,5 +1,4 @@
-{
-  "buildCommand": "true",
-  "outputDirectory": ".",
-  "framework": "html"
-}
+   {
+     "buildCommand": "echo 'Done'",
+     "outputDirectory": "."
+   }
